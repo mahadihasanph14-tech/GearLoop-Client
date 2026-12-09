@@ -55,7 +55,7 @@ textarea {
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 100;
 }
 .brand {
   font-size: 25px;
@@ -1140,7 +1140,6 @@ th {
     font-size: 14px;
   }
 }
-/* My Rentals Dashboard */
 
 .rental-summary-grid {
   display: grid;

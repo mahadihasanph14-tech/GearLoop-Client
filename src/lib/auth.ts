@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { jwt } from "better-auth/plugins";
 
@@ -9,7 +9,7 @@ if (!uri) {
   throw new Error("MONGODB_URI is missing");
 }
 
-// Reuse MongoDB client across warm serverless invocations
+
 declare global {
   var gearLoopMongoClient: MongoClient | undefined;
 }
