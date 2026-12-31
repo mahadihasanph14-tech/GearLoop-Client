@@ -19,10 +19,8 @@ declare global {
 }
 
 const client =
-  process.env.NODE_ENV === "development"
-    ? (globalThis.gearLoopMongoClient ??=
-        new MongoClient(uri, options))
-    : new MongoClient(uri, options);
+  globalThis.gearLoopMongoClient ??
+  (globalThis.gearLoopMongoClient = new MongoClient(uri, options));
 
 const db = client.db("gearloop_db");
 
@@ -35,7 +33,7 @@ export const auth = betterAuth({
 
   secret: process.env.BETTER_AUTH_SECRET,
 
- trustedOrigins: [process.env.BETTER_AUTH_URL!],
+  trustedOrigins: [process.env.BETTER_AUTH_URL!],
 
   emailAndPassword: {
     enabled: true,
