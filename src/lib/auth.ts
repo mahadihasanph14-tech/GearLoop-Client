@@ -18,7 +18,7 @@ declare global {
   var gearLoopMongoClient: MongoClient | undefined;
 }
 
-const client =
+export const client =
   globalThis.gearLoopMongoClient ??
   (globalThis.gearLoopMongoClient = new MongoClient(uri, options));
 
