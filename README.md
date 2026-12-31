@@ -6,7 +6,7 @@ This repository contains the frontend application of GearLoop, built with Next.j
 
 ## 🚀 Live Demo
 
-- **Live Website:** `https://gearloopservice.netlify.app/`
+
 - **Client Repository:** `https://github.com/mahadihasanph14-tech/GearLoop-Client`
 - **Server Repository:** `https://github.com/mahadihasanph14-tech/GearLoop-server`
 
