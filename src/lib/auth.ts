@@ -19,8 +19,10 @@ declare global {
 }
 
 export const client =
-  globalThis.gearLoopMongoClient ??
-  (globalThis.gearLoopMongoClient = new MongoClient(uri, options));
+  process.env.NODE_ENV === "development"
+    ? (globalThis.gearLoopMongoClient ??=
+        new MongoClient(uri, options))
+    : new MongoClient(uri, options);
 
 const db = client.db("gearloop_db");
 
@@ -29,11 +31,14 @@ export const auth = betterAuth({
     client,
   }),
 
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: "https://gearloopservice.netlify.app",
 
   secret: process.env.BETTER_AUTH_SECRET,
 
-  trustedOrigins: [process.env.BETTER_AUTH_URL!],
+  trustedOrigins: [
+    "https://gearloopservice.netlify.app",
+    "http://localhost:3000",
+  ],
 
   emailAndPassword: {
     enabled: true,
