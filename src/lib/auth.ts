@@ -35,7 +35,7 @@ export const auth = betterAuth({
 
   secret: process.env.BETTER_AUTH_SECRET,
 
-  trustedOrigins: ["https://gearloopservice.netlify.app"],
+ trustedOrigins: [process.env.BETTER_AUTH_URL!],
 
   emailAndPassword: {
     enabled: true,
