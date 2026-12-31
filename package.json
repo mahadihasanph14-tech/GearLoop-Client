@@ -9,8 +9,10 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@better-auth/core": "^1.7.32",
+    "@better-auth/mongo-adapter": "^1.7.32",
     "@stripe/stripe-js": "^10.3.0",
-    "better-auth": "^1.3.4",
+    "better-auth": "^1.7.32",
     "framer-motion": "^12.6.2",
     "lucide-react": "^0.468.0",
     "mongodb": "^7.9.0",
