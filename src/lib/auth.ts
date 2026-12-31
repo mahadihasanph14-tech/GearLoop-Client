@@ -9,21 +9,20 @@ if (!uri) {
   throw new Error("MONGODB_URI is missing");
 }
 
+const options = {
+  maxPoolSize: 10,
+  serverSelectionTimeoutMS: 10000,
+};
 
 declare global {
   var gearLoopMongoClient: MongoClient | undefined;
 }
 
 const client =
-  globalThis.gearLoopMongoClient ??
-  new MongoClient(uri, {
-    maxPoolSize: 10,
-    serverSelectionTimeoutMS: 10000,
-  });
-
-if (!globalThis.gearLoopMongoClient) {
-  globalThis.gearLoopMongoClient = client;
-}
+  process.env.NODE_ENV === "development"
+    ? (globalThis.gearLoopMongoClient ??=
+        new MongoClient(uri, options))
+    : new MongoClient(uri, options);
 
 const db = client.db("gearloop_db");
 
@@ -35,6 +34,8 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
 
   secret: process.env.BETTER_AUTH_SECRET,
+
+  trustedOrigins: ["https://gearloopservice.netlify.app"],
 
   emailAndPassword: {
     enabled: true,
