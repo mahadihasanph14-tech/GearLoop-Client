@@ -26,38 +26,75 @@ export default function Details() {
   const { data: session } = authClient.useSession();
 
   const [item, setItem] = useState<Equipment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [qty, setQty] = useState(1);
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
 
+  const [busy, setBusy] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     if (!id) return;
 
+    let active = true;
+
+    setLoading(true);
+    setError("");
+
     api<{ item: Equipment }>(`/api/equipment/${id}`)
-      .then((data) => setItem(data.item))
-      .catch((error: Error) => toast.error(error.message));
+      .then((data) => {
+        if (active) {
+          if (!data.item) {
+            setError("Equipment not found.");
+          } else {
+            setItem(data.item);
+          }
+        }
+      })
+      .catch((error: Error) => {
+        if (active) {
+          setError(error.message || "Unable to load equipment details.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   useEffect(() => {
     if (!id || !session?.user) return;
 
+    let active = true;
+
     api<{ items: Equipment[] }>("/api/favorites")
       .then((data) => {
-        const found = data.items?.some(
-          (favorite) => String(favorite._id) === String(id),
-        );
-        setIsFavorite(Boolean(found));
+        if (active) {
+          const found = data.items?.some(
+            (favorite) => String(favorite._id) === String(id),
+          );
+
+          setIsFavorite(Boolean(found));
+        }
       })
       .catch(() => {
-        // Favorite status will remain unchanged if loading fails.
+        // Favorite status remains unchanged if loading fails.
       });
+
+    return () => {
+      active = false;
+    };
   }, [id, session?.user]);
 
   async function toggleFavorite() {
@@ -99,53 +136,114 @@ export default function Details() {
       return;
     }
 
-    if (!start || !end || new Date(end) <= new Date(start) || qty < 1) {
-      toast.error("Choose valid rental dates and quantity.");
+    if (!start || !end) {
+      toast.error("Please select rental start and end dates.");
       return;
     }
 
-    if (qty > (item?.quantity ?? 0)) {
+    if (new Date(end) <= new Date(start)) {
+      toast.error("End date must be after start date.");
+      return;
+    }
+
+    if (!Number.isInteger(qty) || qty < 1) {
+      toast.error("Please enter a valid quantity.");
+      return;
+    }
+
+    if (qty > item!.quantity) {
       toast.error("Requested quantity is not available.");
+      return;
+    }
+
+    if (!phone.trim() || !address.trim()) {
+      toast.error("Please enter your contact number and delivery address.");
       return;
     }
 
     setBusy(true);
 
     try {
-      const response = await api<{ url: string }>("/api/bookings/checkout", {
-        method: "POST",
-        body: JSON.stringify({
-          equipmentId: id,
-          startDate: start,
-          endDate: end,
-          quantity: qty,
-          phone,
-          address,
-          notes,
-        }),
-      });
+      const response = await api<{ url: string }>(
+        "/api/bookings/checkout",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            equipmentId: id,
+            startDate: start,
+            endDate: end,
+            quantity: qty,
+            phone: phone.trim(),
+            address: address.trim(),
+            notes: notes.trim(),
+          }),
+        },
+      );
+
+      if (!response.url) {
+        throw new Error("Checkout URL was not returned.");
+      }
 
       window.location.href = response.url;
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Checkout failed",
       );
-    } finally {
       setBusy(false);
     }
   }
 
-  if (!item) {
+  if (loading) {
     return (
       <div className="container empty">
-        Loading equipment details…
+        Loading equipment details...
+      </div>
+    );
+  }
+
+  if (error || !item) {
+    return (
+      <div className="container empty">
+        <h2>Equipment unavailable</h2>
+        <p>{error || "This equipment could not be found."}</p>
+        <button
+          className="button"
+          type="button"
+          onClick={() => router.push("/equipment")}
+        >
+          Browse Equipment
+        </button>
       </div>
     );
   }
 
   return (
     <div className="container detail-grid">
-      <img src={item.image} alt={item.name} />
+      {item.image && !imageError ? (
+        <img
+          src={item.image}
+          alt={item.name}
+          onError={() => setImageError(true)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            borderRadius: 12,
+          }}
+        />
+      ) : (
+        <div
+          className="empty"
+          style={{
+            minHeight: 300,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          Equipment image unavailable
+        </div>
+      )}
 
       <section>
         <span className="eyebrow">{item.category}</span>
@@ -216,7 +314,9 @@ export default function Details() {
             id="start-date"
             className="field"
             type="date"
+            min={new Date().toISOString().split("T")[0]}
             value={start}
+            disabled={busy}
             onChange={(event) => setStart(event.target.value)}
           />
         </div>
@@ -229,6 +329,7 @@ export default function Details() {
             type="date"
             value={end}
             min={start || undefined}
+            disabled={busy}
             onChange={(event) => setEnd(event.target.value)}
           />
         </div>
@@ -242,6 +343,7 @@ export default function Details() {
             min="1"
             max={item.quantity}
             value={qty}
+            disabled={busy}
             onChange={(event) =>
               setQty(Math.max(1, Number(event.target.value)))
             }
@@ -255,6 +357,7 @@ export default function Details() {
             className="field"
             type="tel"
             value={phone}
+            disabled={busy}
             onChange={(event) => setPhone(event.target.value)}
           />
         </div>
@@ -266,6 +369,7 @@ export default function Details() {
             className="field"
             type="text"
             value={address}
+            disabled={busy}
             onChange={(event) => setAddress(event.target.value)}
           />
         </div>
@@ -276,16 +380,18 @@ export default function Details() {
             id="notes"
             className="field"
             value={notes}
+            disabled={busy}
             onChange={(event) => setNotes(event.target.value)}
           />
         </div>
 
         <button
           className="button"
-          disabled={busy}
+          type="button"
+          disabled={busy || item.quantity < 1}
           onClick={book}
         >
-          {busy ? "Preparing checkout…" : "Book & Pay with Stripe"}
+          {busy ? "Preparing checkout..." : "Book & Pay with Stripe"}
         </button>
       </section>
     </div>

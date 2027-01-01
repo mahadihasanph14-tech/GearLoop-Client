@@ -3,40 +3,55 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { jwt } from "better-auth/plugins";
 
+// Environment Variables
 const uri = process.env.MONGODB_URI;
+const dbName = process.env.MONGODB_DB_NAME || "gearloop_db";
+const baseURL =
+  process.env.BETTER_AUTH_URL ||
+  "https://gearloopservice.netlify.app";
 
+const secret = process.env.BETTER_AUTH_SECRET;
+
+// Required Environment Validation
 if (!uri) {
   throw new Error("MONGODB_URI is missing");
 }
 
+if (!secret) {
+  throw new Error("BETTER_AUTH_SECRET is missing");
+}
+
+// MongoDB Options
 const options = {
   maxPoolSize: 10,
-  serverSelectionTimeoutMS: 10000,
+  serverSelectionTimeoutMS: 15000,
 };
 
+// Global MongoDB Client Cache
 declare global {
   var gearLoopMongoClient: MongoClient | undefined;
 }
 
+// Reuse MongoDB Client in Development and Production
 export const client =
-  process.env.NODE_ENV === "development"
-    ? (globalThis.gearLoopMongoClient ??=
-        new MongoClient(uri, options))
-    : new MongoClient(uri, options);
+  globalThis.gearLoopMongoClient ??
+  (globalThis.gearLoopMongoClient = new MongoClient(uri, options));
 
-const db = client.db("gearloop_db");
+// Database Connection
+const db = client.db(dbName);
 
+// Better Auth Configuration
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
 
-  baseURL: "https://gearloopservice.netlify.app",
+  baseURL,
 
-  secret: process.env.BETTER_AUTH_SECRET,
+  secret,
 
   trustedOrigins: [
-    "https://gearloopservice.netlify.app",
+    baseURL,
     "http://localhost:3000",
   ],
 

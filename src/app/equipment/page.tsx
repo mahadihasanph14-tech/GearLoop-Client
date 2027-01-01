@@ -5,15 +5,16 @@ import { api } from "@/lib/api";
 import { EquipmentCard } from "@/components/equipment-card";
 
 const categories = [
-  "Photography",
   "Electronics",
-  "Sound System",
+  "Camera",
+  "Tools",
   "Vehicles",
-  "Event Equipment",
-  "Gaming Equipment",
-  "Home Appliances",
-  "Travel & Outdoor",
+  "Sports",
+  "Furniture",
+  "Other",
 ];
+
+const ITEMS_PER_PAGE = 15;
 
 export default function EquipmentPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -22,6 +23,11 @@ export default function EquipmentPage() {
   const [type, setType] = useState("");
   const [availability, setAvailability] = useState("");
   const [sort, setSort] = useState("recent");
+
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -38,15 +44,28 @@ export default function EquipmentPage() {
         rentalType: type,
         availability,
         sort,
+        page: String(page),
+        limit: String(ITEMS_PER_PAGE),
       });
 
-      api<{ items: any[] }>(`/api/equipment?${params}`)
+      api<{
+        items: any[];
+        total: number;
+        pages: number;
+        page: number;
+      }>(`/api/equipment?${params}`)
         .then((data) => {
-          if (active) setItems(data.items || []);
+          if (active) {
+            setItems(data.items || []);
+            setTotal(data.total || 0);
+            setPages(data.pages || 0);
+          }
         })
         .catch(() => {
           if (active) {
             setItems([]);
+            setTotal(0);
+            setPages(0);
             setError("Unable to load equipment. Please try again.");
           }
         })
@@ -59,7 +78,34 @@ export default function EquipmentPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [q, category, type, availability, sort]);
+  }, [q, category, type, availability, sort, page]);
+
+  const resetFilters = () => {
+    setQ("");
+    setCategory("");
+    setType("");
+    setAvailability("");
+    setSort("recent");
+    setPage(1);
+  };
+
+  const changePage = (newPage: number) => {
+    if (newPage < 1 || newPage > pages) return;
+    setPage(newPage);
+  };
+
+  const getPageNumbers = () => {
+    const visiblePages: number[] = [];
+
+    const start = Math.max(1, Math.min(page - 1, pages - 3));
+    const end = Math.min(pages, start + 3);
+
+    for (let i = start; i <= end; i++) {
+      visiblePages.push(i);
+    }
+
+    return visiblePages;
+  };
 
   return (
     <main className="container">
@@ -76,13 +122,19 @@ export default function EquipmentPage() {
           type="search"
           placeholder="Search equipment or location..."
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           aria-label="Search equipment"
         />
 
         <select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
           aria-label="Filter by category"
         >
           <option value="">All categories</option>
@@ -95,7 +147,10 @@ export default function EquipmentPage() {
 
         <select
           value={type}
-          onChange={(e) => setType(e.target.value)}
+          onChange={(e) => {
+            setType(e.target.value);
+            setPage(1);
+          }}
           aria-label="Filter by rental period"
         >
           <option value="">Any rental period</option>
@@ -106,7 +161,10 @@ export default function EquipmentPage() {
 
         <select
           value={availability}
-          onChange={(e) => setAvailability(e.target.value)}
+          onChange={(e) => {
+            setAvailability(e.target.value);
+            setPage(1);
+          }}
           aria-label="Filter availability"
         >
           <option value="">Any availability</option>
@@ -116,7 +174,10 @@ export default function EquipmentPage() {
 
         <select
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onChange={(e) => {
+            setSort(e.target.value);
+            setPage(1);
+          }}
           aria-label="Sort equipment"
         >
           <option value="recent">Recently added</option>
@@ -130,21 +191,11 @@ export default function EquipmentPage() {
           <div>
             <h2>Available equipment</h2>
             <p className="muted">
-              {loading ? "Finding equipment..." : `${items.length} listings found`}
+              {loading ? "Finding equipment..." : `${total} listings found`}
             </p>
           </div>
 
-          <button
-            className="button"
-            type="button"
-            onClick={() => {
-              setQ("");
-              setCategory("");
-              setType("");
-              setAvailability("");
-              setSort("recent");
-            }}
-          >
+          <button className="button" type="button" onClick={resetFilters}>
             Reset filters
           </button>
         </div>
@@ -154,11 +205,58 @@ export default function EquipmentPage() {
         ) : error ? (
           <div className="empty">{error}</div>
         ) : items.length > 0 ? (
-          <div className="grid-3" style={{ paddingBottom: 70 }}>
-            {items.map((item) => (
-              <EquipmentCard key={item._id} item={item} />
-            ))}
-          </div>
+          <>
+            <div className="equipment-grid">
+              {items.map((item) => (
+                <EquipmentCard key={item._id} item={item} />
+              ))}
+            </div>
+
+            {pages > 1 && (
+              <nav className="pagination" aria-label="Equipment pagination">
+                <button
+                  className="pagination-button"
+                  onClick={() => changePage(page - 1)}
+                  disabled={page === 1}
+                >
+                  Previous
+                </button>
+
+                {getPageNumbers().map((number) => (
+                  <button
+                    key={number}
+                    className={`pagination-button ${
+                      page === number ? "active" : ""
+                    }`}
+                    onClick={() => changePage(number)}
+                    aria-current={page === number ? "page" : undefined}
+                  >
+                    {number}
+                  </button>
+                ))}
+
+                {pages > 4 && page < pages - 2 && (
+                  <>
+                    <span className="pagination-dots">...</span>
+                    <button
+                      className="pagination-button"
+                      onClick={() => changePage(pages)}
+                    >
+                      {pages}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  className="pagination-button"
+                  onClick={() => changePage(page + 1)}
+                  disabled={page === pages}
+                >
+                  Next
+                </button>
+              </nav>
+            )}
+          </>
         ) : (
           <div className="empty">
             No approved equipment found. Try changing your search or filters.

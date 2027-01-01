@@ -13,6 +13,7 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const router = useRouter();
 
@@ -36,7 +37,8 @@ export default function Register() {
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
 
     if (!apiKey) {
-      toast.error("ImgBB API key is missing.");
+      toast.error("Image upload is currently unavailable.");
+      e.target.value = "";
       return;
     }
 
@@ -56,19 +58,20 @@ export default function Register() {
 
       const result = await response.json();
 
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.error?.message || "Image upload failed.",
-        );
+      if (!response.ok || !result.success || !result.data?.url) {
+        throw new Error(result.error?.message || "Image upload failed.");
       }
 
       setImage(result.data.url);
+      setImageError(false);
       toast.success("Profile photo uploaded successfully!");
     } catch (error) {
+      console.error("Profile image upload error:", error);
+
       toast.error(
         error instanceof Error
           ? error.message
-          : "Image upload failed.",
+          : "Image upload failed. Please try again.",
       );
     } finally {
       setUploading(false);
@@ -79,15 +82,30 @@ export default function Register() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!image.trim()) {
-      toast.error("Please provide a profile photo.");
+    if (busy || uploading) return;
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      toast.error("Name must contain at least 2 characters.");
+      return;
+    }
+
+    if (!cleanEmail) {
+      toast.error("Please enter your email address.");
+      return;
+    }
+
+    if (image.trim() && imageError) {
+      toast.error("Please provide a valid profile photo.");
       return;
     }
 
     if (
+      password.length < 6 ||
       !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      password.length < 6
+      !/[a-z]/.test(password)
     ) {
       toast.error(
         "Password needs uppercase, lowercase and at least 6 characters.",
@@ -98,25 +116,29 @@ export default function Register() {
     setBusy(true);
 
     try {
-      const r = await authClient.signUp.email({
-        name,
-        email,
+      const result = await authClient.signUp.email({
+        name: cleanName,
+        email: cleanEmail,
         password,
-        image,
+        image: image.trim(),
       });
 
-      if (r.error) {
-        toast.error(r.error.message || "Registration failed");
+      if (result.error) {
+        toast.error(result.error.message || "Registration failed.");
         return;
       }
 
-      toast.success("Account created!");
+      toast.success("Account created successfully!");
+
       router.push("/dashboard");
+      router.refresh();
     } catch (error) {
+      console.error("Registration error:", error);
+
       toast.error(
         error instanceof Error
           ? error.message
-          : "Registration failed.",
+          : "Registration failed. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -132,43 +154,54 @@ export default function Register() {
 
         <div className="form-row">
           <label htmlFor="name">Full name</label>
+
           <input
             id="name"
             type="text"
             required
+            minLength={2}
+            maxLength={100}
+            autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter your full name"
+            disabled={busy}
           />
         </div>
 
         <div className="form-row">
           <label htmlFor="email">Email</label>
+
           <input
             id="email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email"
+            disabled={busy}
           />
         </div>
 
         <div className="form-row">
           <label htmlFor="image-url">Profile Photo URL</label>
+
           <input
             id="image-url"
             type="url"
             value={image}
-            onChange={(e) => setImage(e.target.value)}
+            onChange={(e) => {
+              setImage(e.target.value);
+              setImageError(false);
+            }}
             placeholder="Paste direct image URL"
+            disabled={busy || uploading}
           />
         </div>
 
         <div className="form-row">
-          <label htmlFor="image-upload">
-            Or Upload Photo (ImgBB)
-          </label>
+          <label htmlFor="image-upload">Or Upload Photo (ImgBB)</label>
 
           <input
             id="image-upload"
@@ -178,9 +211,7 @@ export default function Register() {
             disabled={uploading || busy}
           />
 
-          {uploading && (
-            <p className="muted">Uploading image...</p>
-          )}
+          {uploading && <p className="muted">Uploading image...</p>}
         </div>
 
         {image && (
@@ -193,16 +224,33 @@ export default function Register() {
               marginBottom: 16,
             }}
           >
-            <img
-              src={image}
-              alt="Profile preview"
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: "50%",
-                objectFit: "cover",
-              }}
-            />
+            {!imageError ? (
+              <img
+                src={image}
+                alt="Profile preview"
+                onError={() => setImageError(true)}
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: "50%",
+                  display: "grid",
+                  placeItems: "center",
+                  background: "var(--surface)",
+                  fontSize: 12,
+                }}
+              >
+                Image error
+              </div>
+            )}
 
             <div>
               <b>Profile Photo Preview</b>
@@ -213,24 +261,29 @@ export default function Register() {
 
         <div className="form-row">
           <label htmlFor="password">Password</label>
+
           <input
             id="password"
             type="password"
             required
+            minLength={6}
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
+            disabled={busy}
           />
+
+          <small className="muted">
+            At least 6 characters, including uppercase and lowercase letters.
+          </small>
         </div>
 
-        <button
-          className="button"
-          disabled={busy || uploading}
-        >
+        <button className="button" type="submit" disabled={busy || uploading}>
           {uploading
             ? "Uploading photo..."
             : busy
-              ? "Creating..."
+              ? "Creating account..."
               : "Create account"}
         </button>
 
