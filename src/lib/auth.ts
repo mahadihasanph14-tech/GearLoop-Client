@@ -27,15 +27,8 @@ const options = {
   serverSelectionTimeoutMS: 15000,
 };
 
-// Global MongoDB Client Cache
-declare global {
-  var gearLoopMongoClient: MongoClient | undefined;
-}
-
-// Reuse MongoDB Client in Development and Production
-export const client =
-  globalThis.gearLoopMongoClient ??
-  (globalThis.gearLoopMongoClient = new MongoClient(uri, options));
+// Module-level MongoDB Client
+export const client = new MongoClient(uri, options);
 
 // Database Connection
 const db = client.db(dbName);

@@ -1,6 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
+
 import { api } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard-shell";
 
@@ -13,6 +32,25 @@ type Analytics = {
   revenue: number;
 };
 
+type ChartData = {
+  bookingTrends: {
+    month: string;
+    bookings: number;
+  }[];
+  revenueTrends: {
+    month: string;
+    revenue: number;
+  }[];
+  equipmentCategories: {
+    name: string;
+    value: number;
+  }[];
+  userGrowth: {
+    month: string;
+    users: number;
+  }[];
+};
+
 const defaultData: Analytics = {
   users: 0,
   equipment: 0,
@@ -21,6 +59,24 @@ const defaultData: Analytics = {
   completed: 0,
   revenue: 0,
 };
+
+const defaultCharts: ChartData = {
+  bookingTrends: [],
+  revenueTrends: [],
+  equipmentCategories: [],
+  userGrowth: [],
+};
+
+const PIE_COLORS = [
+  "#f97316",
+  "#3b82f6",
+  "#10b981",
+  "#a855f7",
+  "#ec4899",
+  "#eab308",
+  "#06b6d4",
+  "#64748b",
+];
 
 function formatMoney(value: number) {
   return new Intl.NumberFormat("en-US", {
@@ -102,8 +158,44 @@ function ProgressItem({
   );
 }
 
+function ChartCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="mb-6">
+        <h3 className="text-lg font-bold text-[var(--text)]">
+          {title}
+        </h3>
+
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {description}
+        </p>
+      </div>
+
+      {children}
+    </div>
+  );
+}
+
+function EmptyChart() {
+  return (
+    <div className="flex h-[280px] items-center justify-center text-sm text-[var(--muted)]">
+      No chart data available yet.
+    </div>
+  );
+}
+
 export default function AdminAnalyticsPage() {
   const [data, setData] = useState<Analytics>(defaultData);
+  const [charts, setCharts] = useState<ChartData>(defaultCharts);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -112,9 +204,10 @@ export default function AdminAnalyticsPage() {
       setLoading(true);
       setError("");
 
-      const result = await api<Analytics>(
-        "/api/dashboard/admin/analytics"
-      );
+      const [result, chartResult] = await Promise.all([
+        api<Analytics>("/api/dashboard/admin/analytics"),
+        api<ChartData>("/api/dashboard/admin/charts"),
+      ]);
 
       setData({
         users: Number(result.users || 0),
@@ -123,6 +216,13 @@ export default function AdminAnalyticsPage() {
         pending: Number(result.pending || 0),
         completed: Number(result.completed || 0),
         revenue: Number(result.revenue || 0),
+      });
+
+      setCharts({
+        bookingTrends: chartResult.bookingTrends || [],
+        revenueTrends: chartResult.revenueTrends || [],
+        equipmentCategories: chartResult.equipmentCategories || [],
+        userGrowth: chartResult.userGrowth || [],
       });
     } catch (err) {
       setError(
@@ -157,6 +257,7 @@ export default function AdminAnalyticsPage() {
       <div className="space-y-6">
 
         {/* Header */}
+
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-bold text-[var(--text)]">
@@ -178,6 +279,7 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Error */}
+
         {error && (
           <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600">
             {error}
@@ -185,8 +287,8 @@ export default function AdminAnalyticsPage() {
         )}
 
         {/* Statistics */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard
             title="Total Users"
             value={loading ? "..." : data.users}
@@ -228,10 +330,10 @@ export default function AdminAnalyticsPage() {
             icon="$"
             description="Revenue from paid payments"
           />
-
         </div>
 
         {/* Revenue Highlight */}
+
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#14213d] to-[#263f68] p-7 text-white">
           <div className="relative z-10">
             <p className="text-sm text-white/70">
@@ -252,10 +354,208 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
 
+        {/* Charts Heading */}
+
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text)]">
+            Platform Analytics
+          </h2>
+
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Real-time insights from your GearLoop database.
+          </p>
+        </div>
+
+        {/* Booking Trends */}
+
+        <div className="grid gap-6 xl:grid-cols-2">
+          <ChartCard
+            title="Booking Trends"
+            description="Monthly booking activity over the last six months."
+          >
+            {charts.bookingTrends.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <LineChart data={charts.bookingTrends}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--line)"
+                  />
+
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <Tooltip />
+
+                  <Legend />
+
+                  <Line
+                    type="monotone"
+                    dataKey="bookings"
+                    name="Bookings"
+                    stroke="#f97316"
+                    strokeWidth={3}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 7 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyChart />
+            )}
+          </ChartCard>
+
+          {/* Revenue Trends */}
+
+          <ChartCard
+            title="Revenue Trends"
+            description="Monthly revenue from successful payments."
+          >
+            {charts.revenueTrends.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <AreaChart data={charts.revenueTrends}>
+                  <defs>
+                    <linearGradient
+                      id="revenueGradient"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor="#10b981"
+                        stopOpacity={0.4}
+                      />
+
+                      <stop
+                        offset="95%"
+                        stopColor="#10b981"
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                  </defs>
+
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--line)"
+                  />
+
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <YAxis
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <Tooltip
+                    formatter={(value) => formatMoney(Number(value))}
+                  />
+
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    name="Revenue"
+                    stroke="#10b981"
+                    strokeWidth={3}
+                    fill="url(#revenueGradient)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyChart />
+            )}
+          </ChartCard>
+
+          {/* Equipment Categories */}
+
+          <ChartCard
+            title="Equipment Categories"
+            description="Distribution of equipment across categories."
+          >
+            {charts.equipmentCategories.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={charts.equipmentCategories}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={105}
+                    innerRadius={55}
+                    paddingAngle={3}
+                  >
+                    {charts.equipmentCategories.map((entry, index) => (
+                      <Cell
+                        key={entry.name}
+                        fill={PIE_COLORS[index % PIE_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+
+                  <Tooltip />
+
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyChart />
+            )}
+          </ChartCard>
+
+          {/* User Growth */}
+
+          <ChartCard
+            title="User Growth"
+            description="New user registrations over the last six months."
+          >
+            {charts.userGrowth.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={charts.userGrowth}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--line)"
+                  />
+
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  />
+
+                  <Tooltip />
+
+                  <Bar
+                    dataKey="users"
+                    name="New Users"
+                    fill="#3b82f6"
+                    radius={[7, 7, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyChart />
+            )}
+          </ChartCard>
+        </div>
+
         {/* Performance Overview */}
+
         <div className="grid gap-6 lg:grid-cols-2">
 
-          {/* Booking Overview */}
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
             <div className="mb-6">
               <h3 className="text-lg font-bold text-[var(--text)]">
@@ -294,7 +594,6 @@ export default function AdminAnalyticsPage() {
             </div>
           </div>
 
-          {/* Equipment Overview */}
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
             <div className="mb-6">
               <h3 className="text-lg font-bold text-[var(--text)]">
@@ -332,10 +631,10 @@ export default function AdminAnalyticsPage() {
               </h3>
             </div>
           </div>
-
         </div>
 
         {/* Quick Actions */}
+
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
           <h3 className="text-lg font-bold text-[var(--text)]">
             Quick Management
@@ -346,7 +645,6 @@ export default function AdminAnalyticsPage() {
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-
             <QuickLink
               href="/dashboard/admin"
               title="Manage Users"
@@ -374,14 +672,12 @@ export default function AdminAnalyticsPage() {
               description="View admin profile"
               icon="⚙"
             />
-
           </div>
         </div>
 
         <p className="text-center text-xs text-[var(--muted)]">
           GearLoop Admin Analytics · Data provided by the platform API
         </p>
-
       </div>
     </DashboardShell>
   );
@@ -399,7 +695,7 @@ function QuickLink({
   icon: string;
 }) {
   return (
-    <a
+    <Link
       href={href}
       className="rounded-xl border border-[var(--line)] p-4 transition hover:border-[var(--accent)] hover:bg-[var(--bg)]"
     >
@@ -414,6 +710,6 @@ function QuickLink({
       <p className="mt-1 text-xs text-[var(--muted)]">
         {description}
       </p>
-    </a>
+    </Link>
   );
 }

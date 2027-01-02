@@ -244,11 +244,11 @@ textarea {
 .pagination-dots {
   padding: 0 5px;
 }
-
-@media (max-width: 1100px) {
-  .equipment-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  padding-bottom: 30px;
 }
 
 @media (max-width: 850px) {
@@ -262,6 +262,7 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
 .equipment-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1535,5 +1536,259 @@ th {
     right: auto;
     left: 0;
     top: calc(100% + 8px);
+  }
+}
+/* =====================================
+   ADMIN DASHBOARD - RECENT ACTIVITY
+===================================== */
+
+.admin-recent-list {
+  display: grid;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.admin-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: 0.2s ease;
+}
+
+.admin-recent-item:hover {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.admin-recent-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #ef8b2c20;
+  color: var(--accent);
+  font-size: 21px;
+}
+
+.admin-recent-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-recent-content strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 750;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-recent-content small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-empty {
+  text-align: center;
+  padding: 25px;
+  font-size: 13px;
+}
+
+/* =====================================
+   ADMIN STATUS BADGES
+===================================== */
+
+.admin-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.admin-status-badge.pending,
+.admin-status-badge.pending-payment {
+  background: #fff3d6;
+  color: #a16207;
+}
+
+.admin-status-badge.confirmed {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.admin-status-badge.approved,
+.admin-status-badge.completed,
+.admin-status-badge.owner,
+.admin-status-badge.paid {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.admin-status-badge.rejected {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.admin-status-badge.customer {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.admin-status-badge.admin {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+/* =====================================
+   ADMIN USER AVATAR
+===================================== */
+
+.admin-user-avatar {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ef8b2c20;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.admin-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* =====================================
+   ADMIN SECTION IMPROVEMENTS
+===================================== */
+
+.dashboard-section-heading > .button {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  font-size: 11px;
+}
+
+.admin-recent-list + .dashboard-section-heading {
+  margin-top: 35px;
+}
+
+/* =====================================
+   DARK MODE
+===================================== */
+
+.dark .admin-recent-item:hover {
+  background: #1c2a40;
+}
+
+.dark .admin-status-badge.pending,
+.dark .admin-status-badge.pending-payment {
+  background: #78350f55;
+  color: #fbbf24;
+}
+
+.dark .admin-status-badge.confirmed {
+  background: #1e3a8a66;
+  color: #93c5fd;
+}
+
+.dark .admin-status-badge.approved,
+.dark .admin-status-badge.completed,
+.dark .admin-status-badge.owner,
+.dark .admin-status-badge.paid {
+  background: #14532d66;
+  color: #86efac;
+}
+
+.dark .admin-status-badge.rejected {
+  background: #7f1d1d66;
+  color: #fca5a5;
+}
+
+.dark .admin-status-badge.customer {
+  background: #312e8166;
+  color: #c7d2fe;
+}
+
+.dark .admin-status-badge.admin {
+  background: #581c8766;
+  color: #e9d5ff;
+}
+
+/* =====================================
+   RESPONSIVE ADMIN DASHBOARD
+===================================== */
+
+@media (max-width: 750px) {
+  .admin-recent-item {
+    gap: 10px;
+    padding: 12px 8px;
+  }
+
+  .admin-recent-icon,
+  .admin-user-avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .admin-status-badge {
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .dashboard-section-heading {
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .dashboard-section-heading > .button {
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 450px) {
+  .admin-recent-item {
+    flex-wrap: wrap;
+  }
+
+  .admin-recent-content {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .admin-recent-item > .admin-status-badge {
+    margin-left: 46px;
+  }
+
+  .dashboard-section-heading > .button {
+    font-size: 9px;
+    padding: 8px;
   }
 }
