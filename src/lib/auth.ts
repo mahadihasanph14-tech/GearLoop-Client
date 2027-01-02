@@ -3,16 +3,15 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { MongoClient } from "mongodb";
 import { jwt } from "better-auth/plugins";
 
-// Environment Variables
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB_NAME || "gearloop_db";
+
 const baseURL =
   process.env.BETTER_AUTH_URL ||
   "https://gearloopservice.netlify.app";
 
 const secret = process.env.BETTER_AUTH_SECRET;
 
-// Required Environment Validation
 if (!uri) {
   throw new Error("MONGODB_URI is missing");
 }
@@ -21,19 +20,30 @@ if (!secret) {
   throw new Error("BETTER_AUTH_SECRET is missing");
 }
 
-// MongoDB Options
-const options = {
-  maxPoolSize: 10,
-  serverSelectionTimeoutMS: 15000,
+// Reuse MongoDB connection across serverless invocations
+const globalForMongo = globalThis as typeof globalThis & {
+  gearloopMongoClient?: MongoClient;
+  gearloopMongoPromise?: Promise<MongoClient>;
 };
 
-// Module-level MongoDB Client
-export const client = new MongoClient(uri, options);
+export const client =
+  globalForMongo.gearloopMongoClient ??
+  new MongoClient(uri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 15000,
+  });
 
-// Database Connection
+globalForMongo.gearloopMongoClient = client;
+
+// Establish connection before initializing Better Auth
+if (!globalForMongo.gearloopMongoPromise) {
+  globalForMongo.gearloopMongoPromise = client.connect();
+}
+
+await globalForMongo.gearloopMongoPromise;
+
 const db = client.db(dbName);
 
-// Better Auth Configuration
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
